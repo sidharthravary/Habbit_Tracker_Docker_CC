@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Habit Tracking Admin Console</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f0f2f5; color: #111; }
+    header { background: #fff; border-bottom: 1px solid #e8e8e8; padding: 16px 32px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+    header h1 { font-size: 20px; font-weight: 700; }
+    .header-right { display: flex; align-items: center; gap: 12px; }
+    .live-badge { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #16a34a; font-weight: 600; }
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #16a34a; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+    .btn { padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: all 0.15s; text-decoration: none; display: inline-block; }
+    .btn-dark { background: #111; color: #fff; }
+    .btn-dark:hover { background: #333; }
+    .btn-red { background: #dc2626; color: #fff; }
+    .btn-red:hover { background: #b91c1c; }
+    .btn-outline { background: #fff; color: #333; border: 1px solid #ddd; }
+    .btn-outline:hover { background: #f5f5f5; }
+    main { max-width: 1400px; margin: 0 auto; padding: 28px 32px; }
+
+    /* Stats bar */
+    .stats-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-bottom: 28px; }
+    .stat-card { background: #fff; border-radius: 12px; padding: 18px 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+    .stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #888; margin-bottom: 6px; }
+    .stat-value { font-size: 28px; font-weight: 700; }
+    .stat-sub { font-size: 11px; color: #aaa; margin-top: 3px; }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 4px; border-bottom: 2px solid #e8e8e8; margin-bottom: 24px; }
+    .tab { padding: 10px 20px; font-size: 13px; font-weight: 600; color: #888; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.15s; background: none; border-top: none; border-left: none; border-right: none; }
+    .tab.active { color: #111; border-bottom-color: #111; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Tables */
+    .table-wrap { background: #fff; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead { background: #f8f9fb; }
+    th { padding: 12px 16px; text-align: left; font-weight: 600; color: #555; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid #eee; }
+    td { padding: 12px 16px; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #fafafa; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .badge-green { background: #dcfce7; color: #16a34a; }
+    .badge-gray  { background: #f1f5f9; color: #64748b; }
+    .badge-blue  { background: #dbeafe; color: #1d4ed8; }
+    .badge-amber { background: #fef3c7; color: #d97706; }
+    .badge-red   { background: #fee2e2; color: #dc2626; }
+    .user-link { color: #111; font-weight: 600; text-decoration: none; }
+    .user-link:hover { text-decoration: underline; }
+
+    /* Events panel */
+    .two-col { display: grid; grid-template-columns: 1fr 380px; gap: 20px; }
+    .events-panel { background: #fff; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); overflow: hidden; }
+    .events-header { padding: 14px 20px; border-bottom: 1px solid #f0f0f0; font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+    .events-list { max-height: 520px; overflow-y: auto; }
+    .event-row { padding: 10px 16px; border-bottom: 1px solid #f5f5f5; font-size: 12px; }
+    .event-row:last-child { border-bottom: none; }
+    .event-key { font-weight: 700; font-family: monospace; font-size: 11px; }
+    .event-key.tracking  { color: #16a34a; }
+    .event-key.created   { color: #2563eb; }
+    .event-key.updated   { color: #7c3aed; }
+    .event-key.user      { color: #db2777; }
+    .event-key.reminder  { color: #d97706; }
+    .event-time { color: #aaa; font-size: 11px; }
+    .event-detail { color: #555; margin-top: 2px; }
+
+    /* Category badges */
+    .cat { font-size: 11px; text-transform: capitalize; }
+    .icon { font-size: 16px; }
+
+    /* Refresh info */
+    .refresh-note { font-size: 11px; color: #aaa; margin-top: 8px; }
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .section-title { font-size: 15px; font-weight: 700; }
+  </style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>🌱 Habit Tracking Admin Console</h1>
+    <div style="font-size:12px;color:#888;margin-top:2px;">
+      Connected to: <strong>localhost:8081</strong> &nbsp;·&nbsp;
+      DB: <strong>postgres:5432/habitdb</strong> &nbsp;·&nbsp;
+      RabbitMQ: <strong>localhost:15672</strong> &nbsp;·&nbsp;
+      Updated: <span id="last-updated"><%= now %></span>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="live-badge"><div class="live-dot"></div> Live</div>
+    <form method="POST" action="/admin/logout" style="display:inline">
+      <button type="submit" class="btn btn-outline">Logout</button>
+    </form>
+  </div>
+</header>
+
+<main>
+  <!-- Stats bar -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Total Users</div>
+      <div class="stat-value" id="stat-users"><%= stats.total_users %></div>
+      <div class="stat-sub">registered accounts</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Active Habits</div>
+      <div class="stat-value"><%= stats.total_habits %></div>
+      <div class="stat-sub">across all users</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Logged Today</div>
+      <div class="stat-value" id="stat-today" style="color:#16a34a"><%= stats.logged_today %></div>
+      <div class="stat-sub">habit entries today</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Logs</div>
+      <div class="stat-value" id="stat-total"><%= stats.total_logs %></div>
+      <div class="stat-sub">all-time entries</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Unread Notifs</div>
+      <div class="stat-value"><%= stats.unread_notifs %></div>
+      <div class="stat-sub">pending notifications</div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('logs')">📋 Recent Logs</button>
+    <button class="tab" onclick="showTab('users')">👥 Users</button>
+    <button class="tab" onclick="showTab('categories')">📊 By Category</button>
+    <button class="tab" onclick="showTab('events')">🐇 Live Events</button>
+  </div>
+
+  <!-- Tab: Recent Logs -->
+  <div id="tab-logs" class="tab-panel active">
+    <div class="section-header">
+      <div class="section-title">Recent Habit Logs <span style="font-size:12px;color:#aaa;font-weight:400">(last 50)</span></div>
+      <span class="refresh-note">Auto-refreshes every 10s</span>
+    </div>
+    <div class="table-wrap">
+      <table id="logs-table">
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Habit</th>
+            <th>Category</th>
+            <th>Value</th>
+            <th>Date</th>
+            <th>Notes</th>
+            <th>Logged At</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% logs.forEach(log => { %>
+          <tr>
+            <td>
+              <a href="/admin/users/<%= log.id %>" class="user-link" style="font-weight:500"><%= log.user_name %></a>
+              <div style="font-size:11px;color:#aaa"><%= log.email %></div>
+            </td>
+            <td>
+              <span class="icon"><%= log.icon || '✅' %></span>
+              <%= log.habit_name %>
+            </td>
+            <td><span class="badge badge-blue cat"><%= log.category %></span></td>
+            <td>
+              <strong><%= log.value !== null ? log.value : '—' %></strong>
+              <span style="font-size:11px;color:#aaa"> <%= log.target_unit || '' %></span>
+            </td>
+            <td><%= new Date(log.logged_date).toLocaleDateString('en-US', {weekday:'short',month:'short',day:'numeric'}) %></td>
+            <td style="color:#888;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><%= log.notes || '—' %></td>
+            <td style="color:#aaa;font-size:12px"><%= new Date(log.created_at).toLocaleTimeString() %></td>
+            <td>
+              <form method="POST" action="/admin/logs/<%= log.id %>/delete" onsubmit="return confirm('Delete this log entry?')">
+                <button type="submit" class="btn btn-red" style="padding:4px 10px;font-size:12px">Delete</button>
+              </form>
+            </td>
+          </tr>
+          <% }) %>
+          <% if (logs.length === 0) { %>
+          <tr><td colspan="8" style="text-align:center;color:#aaa;padding:32px">No habit logs yet. Users need to log habits from the app!</td></tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Tab: Users -->
+  <div id="tab-users" class="tab-panel">
+    <div class="section-header"><div class="section-title">All Users</div></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Active Habits</th>
+            <th>Logged Today</th>
+            <th>Total Logs</th>
+            <th>Registered</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% users.forEach(u => { %>
+          <tr>
+            <td><a href="/admin/users/<%= u.id %>" class="user-link"><%= u.name %></a></td>
+            <td style="color:#555"><%= u.email %></td>
+            <td><strong><%= u.habit_count %></strong></td>
+            <td>
+              <span class="badge <%= parseInt(u.logged_today) > 0 ? 'badge-green' : 'badge-gray' %>">
+                <%= u.logged_today %> today
+              </span>
+            </td>
+            <td><%= u.total_logs %></td>
+            <td style="color:#aaa;font-size:12px"><%= new Date(u.created_at).toLocaleDateString() %></td>
+            <td>
+              <a href="/admin/users/<%= u.id %>" class="btn btn-dark" style="padding:4px 12px;font-size:12px">View</a>
+              &nbsp;
+              <form method="POST" action="/admin/users/<%= u.id %>/delete-logs" style="display:inline" onsubmit="return confirm('Delete ALL logs for <%= u.name %>?')">
+                <button type="submit" class="btn btn-red" style="padding:4px 10px;font-size:12px">Clear Logs</button>
+              </form>
+            </td>
+          </tr>
+          <% }) %>
+          <% if (users.length === 0) { %>
+          <tr><td colspan="7" style="text-align:center;color:#aaa;padding:32px">No users registered yet.</td></tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Tab: Categories -->
+  <div id="tab-categories" class="tab-panel">
+    <div class="section-header"><div class="section-title">Habits by Category (Today)</div></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Category</th>
+            <th>Active Habits</th>
+            <th>Logged Today</th>
+            <th>Completion Rate</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% categories.forEach(c => { %>
+          <tr>
+            <td style="text-transform:capitalize;font-weight:600"><%= c.category %></td>
+            <td><%= c.habit_count %></td>
+            <td><span class="badge <%= parseInt(c.log_count) > 0 ? 'badge-green' : 'badge-gray' %>"><%= c.log_count %></span></td>
+            <td>
+              <% const pct = parseInt(c.habit_count) > 0 ? Math.round((parseInt(c.log_count) / parseInt(c.habit_count)) * 100) : 0; %>
+              <div style="display:flex;align-items:center;gap:8px">
+                <div style="flex:1;height:6px;background:#f0f0f0;border-radius:3px;overflow:hidden">
+                  <div style="height:100%;width:<%= pct %>%;background:#111;border-radius:3px;transition:width 0.5s"></div>
+                </div>
+                <span style="font-size:12px;color:#555;min-width:35px"><%= pct %>%</span>
+              </div>
+            </td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Tab: Live Events -->
+  <div id="tab-events" class="tab-panel">
+    <div class="section-header">
+      <div class="section-title">🐇 RabbitMQ Live Events <span style="font-size:12px;color:#aaa;font-weight:400">Exchange: habit.events</span></div>
+      <span class="refresh-note">Auto-updates every 5s</span>
+    </div>
+    <div class="events-panel">
+      <div class="events-header">
+        <span>Recent Events (<span id="event-count"><%= liveEvents.length %></span>)</span>
+        <span style="font-size:11px;color:#aaa">Listening to all routing keys</span>
+      </div>
+      <div class="events-list" id="events-list">
+        <% liveEvents.forEach(ev => { %>
+        <div class="event-row">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span class="event-key <%= ev.routingKey.startsWith('tracking') ? 'tracking' : ev.routingKey.includes('created') ? 'created' : ev.routingKey.includes('updated') ? 'updated' : ev.routingKey.startsWith('user') ? 'user' : 'reminder' %>">
+              <%= ev.routingKey %>
+            </span>
+            <span class="event-time"><%= new Date(ev.timestamp).toLocaleTimeString() %></span>
+          </div>
+          <div class="event-detail">
+            <% if (ev.data.habitName) { %><strong><%= ev.data.habitName %></strong><% } %>
+            <% if (ev.data.category) { %> · <span class="cat"><%= ev.data.category %></span><% } %>
+            <% if (ev.data.value !== undefined) { %> · value: <strong><%= ev.data.value %></strong><% } %>
+            <% if (ev.data.streak) { %> · streak: 🔥<strong><%= ev.data.streak %></strong>d<% } %>
+            <% if (ev.data.name && !ev.data.habitName) { %><strong><%= ev.data.name %></strong><% } %>
+            <% if (ev.data.email) { %> · <span style="color:#aaa"><%= ev.data.email %></span><% } %>
+          </div>
+          <div style="font-size:10px;color:#bbb;margin-top:2px">source: <%= ev.data.source || 'unknown' %></div>
+        </div>
+        <% }) %>
+        <% if (liveEvents.length === 0) { %>
+        <div style="text-align:center;padding:40px;color:#aaa;font-size:13px">
+          No events yet. Log a habit from the app to see events here!
+        </div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+  function showTab(name) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    event.target.classList.add('active');
+  }
+
+  // Poll for live events every 5s
+  async function pollEvents() {
+    try {
+      const r = await fetch('/admin/api/events');
+      const data = await r.json();
+      document.getElementById('event-count').textContent = data.count;
+
+      const list = document.getElementById('events-list');
+      if (data.events.length === 0) return;
+
+      const ICONS = { 'tracking.logged': 'tracking', 'habit.created': 'created', 'habit.updated': 'updated', 'user.created': 'user', 'reminder.triggered': 'reminder', 'habit.missed': 'reminder' };
+      list.innerHTML = data.events.map(ev => `
+        <div class="event-row">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span class="event-key ${ICONS[ev.routingKey] || ''}">${ev.routingKey}</span>
+            <span class="event-time">${new Date(ev.timestamp).toLocaleTimeString()}</span>
+          </div>
+          <div class="event-detail">
+            ${ev.data.habitName ? '<strong>' + ev.data.habitName + '</strong>' : ''}
+            ${ev.data.category ? ' · <span class="cat">' + ev.data.category + '</span>' : ''}
+            ${ev.data.value !== undefined ? ' · value: <strong>' + ev.data.value + '</strong>' : ''}
+            ${ev.data.streak ? ' · streak: 🔥<strong>' + ev.data.streak + '</strong>d' : ''}
+            ${ev.data.name && !ev.data.habitName ? '<strong>' + ev.data.name + '</strong>' : ''}
+            ${ev.data.email ? ' · <span style="color:#aaa">' + ev.data.email + '</span>' : ''}
+          </div>
+          <div style="font-size:10px;color:#bbb;margin-top:2px">source: ${ev.data.source || 'unknown'}</div>
+        </div>
+      `).join('');
+    } catch {}
+  }
+
+  // Poll for live stats every 10s
+  async function pollStats() {
+    try {
+      const r = await fetch('/admin/api/stats');
+      const data = await r.json();
+      if (data.logged_today !== undefined) document.getElementById('stat-today').textContent = data.logged_today;
+      if (data.total_logs !== undefined) document.getElementById('stat-total').textContent = data.total_logs;
+      if (data.total_users !== undefined) document.getElementById('stat-users').textContent = data.total_users;
+      document.getElementById('last-updated').textContent = new Date().toLocaleString();
+    } catch {}
+  }
+
+  // Auto-refresh logs table every 10s
+  async function pollLogs() {
+    try {
+      const r = await fetch(window.location.href);
+      // Full page reload for logs is heavy; just update the stats
+      await pollStats();
+    } catch {}
+  }
+
+  setInterval(pollEvents, 5000);
+  setInterval(pollStats, 10000);
+  pollEvents();
+</script>
+</body>
+</html>
